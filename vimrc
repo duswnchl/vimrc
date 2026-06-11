@@ -29,7 +29,7 @@ Plug 'https://gn.googlesource.com/gn', { 'rtp': 'misc/vim' }
 Plug 'https://github.com/kalcutter/vim-gn'
 "" UML/Markdown
 Plug 'aklt/plantuml-syntax'
-Plug 'iamcco/markdown-preview.nvim'
+Plug 'iamcco/markdown-preview.nvim', { 'do': 'cd app && npx --yes yarn install' }
 Plug 'tyru/open-browser.vim'
 Plug 'weirongxu/plantuml-previewer.vim'
 "" Git helper
@@ -40,6 +40,7 @@ Plug 'itchyny/lightline.vim'
 Plug 'jacoborus/tender.vim'
 "" Convinience
 Plug 'Lokaltog/vim-easymotion'
+Plug 'rishi-opensource/vim-claude-code'
 
 call plug#end()
 
@@ -193,7 +194,6 @@ nmap <Leader>do <Plug>VimspectorStepOut
 let g:ycm_clangd_uses_ycmd_caching = 0
 let g:ycm_clangd_binary_path = exepath("clangd")
 let g:ycm_clangd_args = [
-      "\  '-header-insertion=never',
       \  '-log=verbose',
       \  '-pretty',
       \  '--background-index',
