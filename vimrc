@@ -11,8 +11,6 @@ call plug#begin()
 Plug 'alvan/vim-closetag'
 Plug 'bronson/vim-trailing-whitespace'
 Plug 'jiangmiao/auto-pairs'
-Plug 'majutsushi/tagbar'
-Plug 'puremourning/vimspector'
 Plug 'scrooloose/nerdcommenter'
 Plug 'scrooloose/nerdtree'
 Plug 'tpope/vim-surround'
@@ -20,6 +18,7 @@ Plug 'valloric/youcompleteme', { 'do': 'python3 install.py --all' }
 Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
 Plug 'junegunn/fzf.vim'
 Plug 'tpope/vim-liquid'
+Plug 'liuchengxu/vista.vim'
 " Plug 'klen/python-mode' - Consider only enable in python dev
 "" IDE - chromium
 Plug 'google/vim-codefmt'
@@ -27,20 +26,20 @@ Plug 'google/vim-maktaba'
 Plug 'google/vim-glaive'
 Plug 'https://gn.googlesource.com/gn', { 'rtp': 'misc/vim' }
 Plug 'https://github.com/kalcutter/vim-gn'
+Plug 'bazelbuild/vim-bazel'
 "" UML/Markdown
 Plug 'aklt/plantuml-syntax'
-Plug 'iamcco/markdown-preview.nvim', { 'do': 'cd app && npx --yes yarn install' }
 Plug 'tyru/open-browser.vim'
 Plug 'weirongxu/plantuml-previewer.vim'
 "" Git helper
 Plug 'airblade/vim-gitgutter'
 Plug 'tpope/vim-fugitive'
+"" Convenience
+Plug 'Lokaltog/vim-easymotion'
 "" Beautify
 Plug 'itchyny/lightline.vim'
 Plug 'jacoborus/tender.vim'
-"" Convinience
-Plug 'Lokaltog/vim-easymotion'
-Plug 'rishi-opensource/vim-claude-code'
+Plug 'ryanoasis/vim-devicons'
 
 call plug#end()
 
@@ -62,6 +61,7 @@ set modifiable
 set exrc
 set secure
 set spell
+set encoding=UTF-8
 
 " Default
 set tabstop=2
@@ -98,16 +98,20 @@ command -range CamelToPascal :'<,'>s#\(\l\+\l*\)\(\u\)#\U\1_\U\2#g
 """"""""""""""""""""""""""""""""""""""""
 "           Code formatting            "
 """"""""""""""""""""""""""""""""""""""'"
-"call glaive#Install()
+call glaive#Install()
 "Glaive codefmt google_java_executable='java -jar /home/duswnchl/Packages/google-java-format-1.26.0-all-deps.jar --aosp'
-"map <C-I> :FormatLines<CR>
+map <C-I> :FormatLines<CR>
 
 """""""""""""""""""""""""""""""""""""""
 "            UML/Markdown              "
 """"""""""""""""""""""""""""""""""""""'"
-let g:mkdp_theme = 'dark'
-let g:mkdp_filetypes = ['markdown']
-"let g:plantuml_previewer#plantuml_jar_path = '/home/duswnchl/Packages/plantuml.jar'
+let g:glow_style = 'dracula'
+command! -bar -nargs=* Glow execute 'botright vertical terminal glow -s '
+      \ . get(g:, 'glow_style', 'auto') . ' <args> ' . fnameescape(expand('%:p'))
+augroup glow_preview
+  autocmd!
+  autocmd BufReadPost *.md Glow | wincmd p
+augroup END
 
 """"""""""""""""""""""""""""""""""""""""
 "                Grep                  "
@@ -153,26 +157,6 @@ endfunction
 nnoremap <C-A> :call HeaderToggle()<CR>
 
 """"""""""""""""""""""""""""""""""""""""
-"              lightline               "
-""""""""""""""""""""""""""""""""""""""'"
-set noshowmode
-set laststatus=2
-let g:lightline = {
-                    \ 'colorscheme': 'tender',
-                    \ 'active': {
-                    \   'left': [ [ 'mode' ],
-                    \             [ 'fugitive' ],
-                    \             [ 'filename', 'modified' ] ]
-                    \ },
-                    \ 'component' : {
-                    \       'fugitive': '%{exists("*fugitive#head")?fugitive#head():""}'
-                    \ },
-                    \ 'component_visible_condition': {
-                    \       'fugitive': '(exists("*fugitive#head") && ""!=fugitive#head())'
-                    \ }
-                    \ }
-
-""""""""""""""""""""""""""""""""""""""""
 "              Vim IDE                 "
 """"""""""""""""""""""""""""""""""'"""""
 nmap <C-H> <C-W>h
@@ -180,15 +164,21 @@ nmap <C-J> <C-W>j
 nmap <C-K> <C-W>k
 nmap <C-L> <C-W>l
 
-nmap <Leader>r :TagbarToggle<CR>
-let g:tagbar_width = 80
+" vista
+function! NearestMethodOrFunction() abort
+  return get(b:, 'vista_nearest_method_or_function', '')
+endfunction
 
-" vimspector
-let g:vimspector_enable_mappings = 'HUMAN'
-nmap <Leader>db <Plug>VimspectorBreakpoints
-nmap <Leader>dv <Plug>VimspectorStepOver
-nmap <Leader>di <Plug>VimspectorStepInto
-nmap <Leader>do <Plug>VimspectorStepOut
+set statusline+=%{NearestMethodOrFunction()}
+
+" By default vista.vim never run if you don't call it explicitly.
+"
+" If you want to show the nearest function in your statusline automatically,
+" you can add the following line to your vimrc
+autocmd VimEnter * call vista#RunForNearestMethodOrFunction()
+
+let g:vista_default_executive = 'ctags'
+" TODO: Migrate from YCM to vim_lsp.
 
 " ycm
 let g:ycm_clangd_uses_ycmd_caching = 0
@@ -199,6 +189,7 @@ let g:ycm_clangd_args = [
       \  '--background-index',
       \  '-j=4'
       \ ]
+let g:ycm_server_python_interpreter = '/usr/bin/python3'
 
 nmap <leader>yh :YcmCompleter GoToInclude<CR>
 nmap <leader>yl :YcmCompleter GoToDeclaration<CR>
@@ -207,9 +198,27 @@ nmap <leader>yd :YcmCompleter GoTo<CR>
 nmap <leader>yr :YcmCompleter GoToReferences<CR>
 
 """"""""""""""""""""""""""""""""""""""""
+"              lightline               "
+""""""""""""""""""""""""""""""""""""""'"
+set noshowmode
+set laststatus=2
+let g:lightline = {
+                    \ 'colorscheme': 'wombat',
+                    \ 'active': {
+                    \   'left': [ [ 'mode' ],
+                    \             [ 'fugitive' ],
+                    \             [ 'filename', 'modified', 'method'] ]
+                    \ },
+                    \ 'component_function' : {
+                    \       'fugitive': 'FugitiveHead',
+                    \       'method': 'NearestMethodOrFunction'
+                    \ },
+                    \ 'separator': { 'left': '', 'right': '' },
+                    \ 'subseparator': { 'left': '', 'right': '' }
+                    \ }
+
+""""""""""""""""""""""""""""""""""""""""
 "            My commends               "
 """"""""""""""""""""""""""""""""""'"""""
 command! CopyFilePath let @+=expand('%')
 command! CopyFileName let @+=expand('%:t')
-
-syntax on
